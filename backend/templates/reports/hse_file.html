@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>HSE File — {{ site.name }}</title>
+<style>
+  @page { size: A4; margin: 18mm; @bottom-right { content: counter(page) " / " counter(pages); } }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 10pt; color:#222; }
+  h1 { font-size: 22pt; }
+  h2 { font-size: 14pt; border-bottom:1px solid #888; padding-bottom:4px; margin-top:24px; }
+  table { width:100%; border-collapse: collapse; margin-top:8px; }
+  th, td { border:1px solid #ddd; padding:4px 6px; text-align:left; }
+  th { background:#f3f4f6; }
+  .watermark { position: fixed; top:50%; left:50%; transform: translate(-50%,-50%) rotate(-30deg);
+               font-size:60pt; color:rgba(180,180,180,0.18); pointer-events:none; }
+  .cover { text-align:center; margin-top:60mm; }
+</style>
+</head><body>
+<div class="watermark">{{ watermark }}</div>
+
+<section class="cover">
+  <h1>HSE File</h1>
+  <h2 style="border:none">{{ site.name }}</h2>
+  <p>Region: {{ site.region|default:"—" }}</p>
+  <p>{{ watermark }}</p>
+</section>
+
+<h2>Company compliance</h2>
+<table>
+  <tr><th>Document</th><th>Issued</th><th>Expires</th><th>Issuer</th></tr>
+  {% for d in company_docs %}
+    <tr><td>{{ d.document_type.name }}</td>
+        <td>{{ d.issued_date|default:"—" }}</td>
+        <td>{{ d.expiry_date|default:"—" }}</td>
+        <td>{{ d.issuing_body|default:"—" }}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Workers ({{ workers|length }})</h2>
+{% for w in workers %}
+  <div style="page-break-inside:avoid; margin-top:14px;">
+    <strong>{{ w.full_name }}</strong> — clock {{ w.clock_no }} — {{ w.job_title }}
+    <table>
+      <tr><th>Document</th><th>Expires</th><th>Status</th></tr>
+      {% for d in w.documents.all %}
+        <tr><td>{{ d.document_type.name }}</td>
+            <td>{{ d.expiry_date|default:"—" }}</td>
+            <td>{{ d.status }}</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+{% endfor %}
+
+<h2>Permits</h2>
+<table>
+  <tr><th>Type</th><th>Valid from</th><th>Valid to</th><th>Status</th></tr>
+  {% for p in permits %}
+    <tr><td>{{ p.permit_type }}</td><td>{{ p.valid_from }}</td>
+        <td>{{ p.valid_to }}</td><td>{{ p.status }}</td></tr>
+  {% endfor %}
+</table>
+</body></html>

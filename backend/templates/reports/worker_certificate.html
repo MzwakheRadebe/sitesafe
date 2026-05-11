@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<title>Compliance Certificate — {{ worker.full_name }}</title>
+<style>
+  @page { size: A4; margin: 18mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 8pt; color:#999; } }
+  body { font-family: "DejaVu Sans", "Helvetica", sans-serif; font-size: 10pt; color:#222; }
+  h1 { font-size: 22pt; margin-bottom: 4px; }
+  .subtitle { color:#666; font-size: 11pt; margin-top: 0; }
+  h2 { font-size: 13pt; border-bottom:1px solid #999; padding-bottom:3px; margin-top:18px; }
+  table { width:100%; border-collapse: collapse; margin-top:6px; }
+  th, td { border:1px solid #ddd; padding:5px 7px; text-align:left; vertical-align: top; }
+  th { background:#f3f4f6; font-size: 9pt; text-transform: uppercase; letter-spacing: 0.5px; }
+  .header-strip { display:flex; justify-content: space-between; align-items: flex-end;
+                  border-bottom: 3px solid #111; padding-bottom: 8px; margin-bottom: 16px; }
+  .meta { font-size: 9pt; color: #666; line-height: 1.4; }
+  .stat-grid { display: flex; gap: 12px; margin: 14px 0 22px; }
+  .stat { flex:1; border:1px solid #ddd; padding:10px; border-radius: 4px; }
+  .stat .num { font-size: 22pt; font-weight: bold; line-height: 1; }
+  .stat .label { font-size: 9pt; color:#666; margin-top: 4px; }
+  .ok    { color: #047857; }
+  .warn  { color: #b45309; }
+  .bad   { color: #b91c1c; }
+  .footer { margin-top: 32px; border-top: 1px solid #ddd; padding-top: 10px;
+            font-size: 9pt; color: #666; }
+  .pill { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 8pt;
+          font-weight: bold; text-transform: uppercase; }
+  .pill-ok   { background:#d1fae5; color:#065f46; }
+  .pill-warn { background:#fef3c7; color:#92400e; }
+  .pill-bad  { background:#fee2e2; color:#991b1b; }
+  .pill-pend { background:#e0e7ff; color:#3730a3; }
+</style></head><body>
+
+<div class="header-strip">
+  <div>
+    <h1>Compliance Certificate</h1>
+    <p class="subtitle">SiteSafe Worker Profile</p>
+  </div>
+  <div class="meta" style="text-align:right">
+    <strong>{{ tenant.name }}</strong><br>
+    Generated {{ today|date:"d M Y" }}<br>
+    Issued by {{ requested_by }}
+  </div>
+</div>
+
+<h2>Worker</h2>
+<table>
+  <tr><th style="width:30%">Full name</th><td>{{ worker.full_name }}</td></tr>
+  <tr><th>Clock number</th><td>{{ worker.clock_no }}</td></tr>
+  <tr><th>Job title</th><td>{{ worker.job_title|default:"—" }}</td></tr>
+  <tr><th>Nationality</th><td>{{ worker.nationality|default:"—" }}</td></tr>
+  <tr><th>ID / passport (masked)</th><td>{{ worker.id_number_masked|default:"—" }}</td></tr>
+  <tr><th>Status</th><td>{{ worker.status|capfirst }}</td></tr>
+  <tr><th>Start date</th><td>{{ worker.start_date|date:"d M Y"|default:"—" }}</td></tr>
+</table>
+
+<div class="stat-grid">
+  <div class="stat">
+    <div class="num">{{ stats.total }}</div>
+    <div class="label">Documents on file</div>
+  </div>
+  <div class="stat">
+    <div class="num ok">{{ stats.valid }}</div>
+    <div class="label">Currently valid</div>
+  </div>
+  <div class="stat">
+    <div class="num warn">{{ stats.expiring }}</div>
+    <div class="label">Expiring within 30 days</div>
+  </div>
+  <div class="stat">
+    <div class="num bad">{{ stats.expired }}</div>
+    <div class="label">Expired</div>
+  </div>
+</div>
+
+<h2>Documents on file</h2>
+{% if documents %}
+<table>
+  <tr>
+    <th>Document type</th>
+    <th>Issued</th>
+    <th>Expires</th>
+    <th>Issuer</th>
+    <th>Status</th>
+  </tr>
+  {% for d in documents %}
+  <tr>
+    <td>{{ d.document_type.name }}</td>
+    <td>{{ d.issued_date|date:"d M Y"|default:"—" }}</td>
+    <td>{{ d.expiry_date|date:"d M Y"|default:"—" }}</td>
+    <td>{{ d.issuing_body|default:"—" }}</td>
+    <td>
+      {% if d.status == "approved" and d.is_expired %}
+        <span class="pill pill-bad">Expired</span>
+      {% elif d.status == "approved" and d.is_expiring %}
+        <span class="pill pill-warn">Expires soon</span>
+      {% elif d.status == "approved" %}
+        <span class="pill pill-ok">Valid</span>
+      {% elif d.status == "pending_review" %}
+        <span class="pill pill-pend">Pending</span>
+      {% else %}
+        <span class="pill pill-bad">{{ d.status|capfirst }}</span>
+      {% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p style="color:#999; font-style: italic;">No documents on file for this worker.</p>
+{% endif %}
+
+<h2>Site inductions</h2>
+{% if inductions %}
+<table>
+  <tr><th>Site</th><th>Completed</th><th>Expires</th><th>Status</th></tr>
+  {% for i in inductions %}
+  <tr>
+    <td>{{ i.site.name }}</td>
+    <td>{{ i.completed_date|date:"d M Y"|default:"—" }}</td>
+    <td>{{ i.expiry_date|date:"d M Y"|default:"—" }}</td>
+    <td>
+      {% if i.is_expired %}<span class="pill pill-bad">Expired</span>
+      {% else %}<span class="pill pill-ok">Valid</span>{% endif %}
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p style="color:#999; font-style: italic;">No site inductions on record.</p>
+{% endif %}
+
+<div class="footer">
+  This certificate is a snapshot of the records held in SiteSafe at the time of generation.
+  It is not a substitute for original certificates. To verify authenticity contact the issuing body
+  shown next to each document.
+</div>
+
+</body></html>

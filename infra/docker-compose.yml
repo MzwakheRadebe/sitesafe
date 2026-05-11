@@ -1,0 +1,59 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sitesafe
+      POSTGRES_USER: sitesafe
+      POSTGRES_PASSWORD: sitesafe
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sitesafe"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  backend:
+    build: ../backend
+    env_file: .env
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+    volumes: ["../backend:/app"]
+    ports: ["8000:8000"]
+    command: >
+      sh -c "python manage.py migrate &&
+             gunicorn sitesafe.wsgi:application --bind 0.0.0.0:8000 --workers 3 --reload"
+
+  worker:
+    build: ../backend
+    env_file: .env
+    depends_on: [db, redis]
+    volumes: ["../backend:/app"]
+    command: celery -A sitesafe worker -l info -Q default,notifications,reports
+
+  beat:
+    build: ../backend
+    env_file: .env
+    depends_on: [db, redis]
+    volumes: ["../backend:/app"]
+    command: celery -A sitesafe beat -l info
+
+  frontend:
+    build: ../frontend
+    env_file: .env
+    depends_on: [backend]
+    volumes: ["../frontend:/app", "/app/node_modules", "/app/.next"]
+    ports: ["3000:3000"]
+    command: npm run dev
+
+volumes:
+  dbdata:
