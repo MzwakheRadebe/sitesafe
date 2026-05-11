@@ -10,7 +10,7 @@ primary_region = "jnb"
 [env]
   DJANGO_SETTINGS_MODULE = "sitesafe.settings_fly"
   DJANGO_DEBUG = "0"
-  DJANGO_ALLOWED_HOSTS = "sitesafe-api.fly.dev,.fly.dev"
+  DJANGO_ALLOWED_HOSTS = "*"
   PORT = "8000"
   # Stubs — we use locmem cache + eager celery (no Redis service needed for demo)
   REDIS_URL = "redis://stub"
